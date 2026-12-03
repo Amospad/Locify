@@ -2,18 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSyncExternalStore } from 'react';
 import { obtenerSesion, type SesionIniciada, listarTicketsKYBPendientes, cambiarEstadoTicketKYB, type TicketKYB } from '@/lib/api';
-
-const SIN_SUSCRIPCION = () => () => {};
-function alCliente() { return obtenerSesion(); }
-function alServidor() { return null; }
 
 export default function PaginaAdminKYB() {
   const router = useRouter();
-  const sesion = useSyncExternalStore(SIN_SUSCRIPCION, alCliente, alServidor);
+  const [sesion, setSesion] = useState<SesionIniciada | null>(null);
   const [tickets, setTickets] = useState<TicketKYB[]>([]);
   const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    setSesion(obtenerSesion());
+  }, []);
 
   useEffect(() => {
     if (!sesion || sesion.usuario.rol !== 'ADMIN') { router.replace('/dashboard'); return; }

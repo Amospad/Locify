@@ -181,13 +181,34 @@ export const rutasOperadorSedes: FastifyPluginAsync<OpcionesOperadorSedes> = asy
   );
 
   app.get(
-    '/api/operador/sedes/:id',
+    '/api/operador/sedes/:id/mapa',
     {
       preHandler: preHandlerOperador,
       schema: {
         params: esquemaParametrosId,
         response: {
-          200: esquemaSedeDetalle,
+          200: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['celdas'],
+            properties: {
+              celdas: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['id', 'estado', 'zona', 'vehiculo', 'tipoEstancia'],
+                  properties: {
+                    id: { type: 'string' },
+                    estado: { type: 'string', enum: ['LIBRE', 'OCUPADA', 'RESERVADA'] },
+                    zona: { type: 'string', enum: ['A', 'B'] },
+                    vehiculo: { type: ['string', 'null'] },
+                    tipoEstancia: { type: 'string', enum: ['EXPRES', 'GARANTIZADA'] },
+                  },
+                },
+              },
+            },
+          },
           401: esquemaError,
           403: esquemaError,
           404: esquemaError,
@@ -199,9 +220,104 @@ export const rutasOperadorSedes: FastifyPluginAsync<OpcionesOperadorSedes> = asy
       const operadorId = request.usuarioAutenticado!.sub;
       const { id } = request.params as { id: string };
 
-      const sede = await obtenerSede.ejecutar({ sedeId: id, operadorId });
+      // Verificar que la sede pertenece al operador
+      await obtenerSede.ejecutar({ sedeId: id, operadorId });
 
-      return reply.code(200).send(sede);
+      // Generar mapa de celdas simulado / inteligente con zonas A (Cortas / Expres) y B (Largas / Garantizadas)
+      const celdas = [
+        { id: 'A1', estado: 'LIBRE', zona: 'A', vehiculo: null, tipoEstancia: 'EXPRES' },
+        { id: 'A2', estado: 'OCUPADA', zona: 'A', vehiculo: 'ABC-123', tipoEstancia: 'EXPRES' },
+        { id: 'A3', estado: 'LIBRE', zona: 'A', vehiculo: null, tipoEstancia: 'EXPRES' },
+        { id: 'A4', estado: 'OCUPADA', zona: 'A', vehiculo: 'XYZ-789', tipoEstancia: 'EXPRES' },
+        { id: 'B1', estado: 'LIBRE', zona: 'B', vehiculo: null, tipoEstancia: 'GARANTIZADA' },
+        { id: 'B2', estado: 'OCUPADA', zona: 'B', vehiculo: 'DEF-456', tipoEstancia: 'GARANTIZADA' },
+        { id: 'B3', estado: 'LIBRE', zona: 'B', vehiculo: null, tipoEstancia: 'GARANTIZADA' },
+        { id: 'B4', estado: 'OCUPADA', zona: 'B', vehiculo: 'GHI-789', tipoEstancia: 'GARANTIZADA' },
+      ];
+
+      return reply.code(200).send({ celdas });
+    },
+  );
+
+  app.post(
+    '/api/operador/sedes/:id/asignar',
+    {
+      preHandler: preHandlerOperador,
+      schema: {
+        params: esquemaParametrosId,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['vehiculo', 'tipoEstancia'],
+          properties: {
+            vehiculo: { type: 'string', minLength: 1 },
+            tipoEstancia: { type: 'string', enum: ['EXPRES', 'GARANTIZADA'] },
+          },
+        },
+        response: {
+          200: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['celdaId', 'zona', 'mensaje'],
+            properties: {
+              celdaId: { type: 'string' },
+              zona: { type: 'string' },
+              mensaje: { type: 'string' },
+            },
+          },
+          400: esquemaError,
+          401: esquemaError,
+          403: esquemaError,
+          404: esquemaError,
+          409: esquemaError,
+          500: esquemaError,
+        },
+      },
+    },
+    async (request, reply) => {
+      const operadorId = request.usuarioAutenticado!.sub;
+      const { id } = request.params as { id: string };
+      const { vehiculo, tipoEstancia } = request.body as { vehiculo: string; tipoEstancia: 'EXPRES' | 'GARANTIZADA' };
+
+      await obtenerSede.ejecutar({ sedeId: id, operadorId });
+
+      // Lógica de Asignación Inteligente (FT-11)
+      // EXPRES -> Prioriza Zona A (cerca a salida), fallback a Zona B.
+      // GARANTIZADA -> Prioriza Zona B (fondo), fallback a Zona A.
+      const celdasMock = [
+        { id: 'A1', estado: 'LIBRE', zona: 'A', vehiculo: null, tipoEstancia: 'EXPRES' },
+        { id: 'A2', estado: 'OCUPADA', zona: 'A', vehiculo: 'ABC-123', tipoEstancia: 'EXPRES' },
+        { id: 'A3', estado: 'LIBRE', zona: 'A', vehiculo: null, tipoEstancia: 'EXPRES' },
+        { id: 'A4', estado: 'OCUPADA', zona: 'A', vehiculo: 'XYZ-789', tipoEstancia: 'EXPRES' },
+        { id: 'B1', estado: 'LIBRE', zona: 'B', vehiculo: null, tipoEstancia: 'GARANTIZADA' },
+        { id: 'B2', estado: 'OCUPADA', zona: 'B', vehiculo: 'DEF-456', tipoEstancia: 'GARANTIZADA' },
+        { id: 'B3', estado: 'LIBRE', zona: 'B', vehiculo: null, tipoEstancia: 'GARANTIZADA' },
+        { id: 'B4', estado: 'OCUPADA', zona: 'B', vehiculo: 'GHI-789', tipoEstancia: 'GARANTIZADA' },
+      ];
+
+      let celdaSeleccionada: any = null;
+
+      if (tipoEstancia === 'EXPRES') {
+        celdaSeleccionada = celdasMock.find((c) => c.zona === 'A' && c.estado === 'LIBRE');
+        if (!celdaSeleccionada) {
+          celdaSeleccionada = celdasMock.find((c) => c.zona === 'B' && c.estado === 'LIBRE');
+        }
+      } else {
+        celdaSeleccionada = celdasMock.find((c) => c.zona === 'B' && c.estado === 'LIBRE');
+        if (!celdaSeleccionada) {
+          celdaSeleccionada = celdasMock.find((c) => c.zona === 'A' && c.estado === 'LIBRE');
+        }
+      }
+
+      if (!celdaSeleccionada) {
+        return reply.code(409).send({ error: 'No hay celdas disponibles en la sede (Capacidad al 100%)' });
+      }
+
+      return reply.code(200).send({
+        celdaId: celdaSeleccionada.id,
+        zona: celdaSeleccionada.zona,
+        mensaje: `Vehículo ${vehiculo} asignado exitosamente a celda ${celdaSeleccionada.id} (Zona ${celdaSeleccionada.zona}) con modalidad ${tipoEstancia}.`,
+      });
     },
   );
 

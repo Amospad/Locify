@@ -696,3 +696,35 @@ blockquote p {
     font-size: 0.88rem;
   }
 }
+
+/* ── Mermaid diagrams: ensure content fits container ───────────── */
+
+.markdown .mermaid {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.markdown .mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Prevent text clipping in nodes */
+.markdown .mermaid .node rect,
+.markdown .mermaid .node circle,
+.markdown .mermaid .node ellipse,
+.markdown .mermaid .node polygon,
+.markdown .mermaid .node path {
+  rx: 4px;
+  ry: 4px;
+}
+
+.markdown .mermaid .node text {
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* Ensure flowchart nodes don't get clipped */
+.markdown .mermaid .flowchart-v2 {
+  overflow: visible;
+}

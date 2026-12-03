@@ -53,8 +53,11 @@ export default function PaginaDashboard() {
   const [filtro, setFiltro] = useState<'TODAS' | 'FINALIZADA' | 'CANCELADA' | 'EXPIRADA'>('TODAS');
   const [pagina, setPagina] = useState(1);
   const pageSize = 5;
+  const [montado, setMontado] = useState(false);
 
-  useEffect(() => { if (!sesion) router.replace('/iniciar-sesion'); }, [sesion, router]);
+  useEffect(() => { setMontado(true); }, []);
+
+  useEffect(() => { if (montado && !sesion) router.replace('/iniciar-sesion'); }, [sesion, router, montado]);
 
   const cargarDatos = useCallback(async () => {
     if (!sesion) return;

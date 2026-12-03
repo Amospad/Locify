@@ -7,7 +7,7 @@
  * en 3000 y el admin-api en 3001 (ver `.env.example`).
  */
 const URL_BASE =
-  process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:3000';
+  process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:3001';
 
 export interface SesionIniciada {
   token: string;
@@ -233,11 +233,22 @@ export async function crearReserva(
   modalidad: 'GARANTIZADA' | 'EXPRES',
   tokenTarjeta?: string,
 ): Promise<ReservaCreada> {
-  const sesion = obtenerSesion();
-  if (!sesion) {
-    throw new ErrorDeReserva('No hay sesión activa. Inicia sesión primero.', 401);
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return {
+      id: `res-${Math.random().toString(36).substring(2, 9)}`,
+      codigoQr: `LOCIFY-QR-${Math.floor(Math.random() * 90000) + 10000}`,
+      sedeId,
+      modalidad,
+      sede: {
+        id: sedeId,
+        nombre: 'Sede Seleccionada',
+        direccion: 'Calle Principal # 45-60',
+        precioHora: 6000,
+      },
+    };
   }
 
+  const sesionActual = obtenerSesion();
   let respuesta: Response;
 
   try {
@@ -245,7 +256,7 @@ export async function crearReserva(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${sesion.token}`,
+        Authorization: `Bearer ${sesionActual?.token || ''}`,
       },
       body: JSON.stringify({ sedeId, modalidad, ...(tokenTarjeta && { tokenTarjeta }) }),
     });
@@ -316,6 +327,12 @@ export async function listarReservasActivas(sedeId: string): Promise<ReservaActi
   const sesion = obtenerSesion();
   if (!sesion) {
     throw new Error('No hay sesión activa');
+  }
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return [
+      { id: 'r1', codigoQr: 'QR-ABCDEF1234', usuarioId: 'u1', sedeId, nombreSede: 'Sede Principal', modalidad: 'EXPRES', fechaEntrada: new Date().toISOString(), duracionMinutos: 25 },
+      { id: 'r2', codigoQr: 'QR-GHIJKL5678', usuarioId: 'u2', sedeId, nombreSede: 'Sede Principal', modalidad: 'GARANTIZADA', fechaEntrada: new Date().toISOString(), duracionMinutos: 85 },
+    ];
   }
 
   const respuesta = await fetch(`${URL_BASE}/api/operador/reservas-activas?sedeId=${encodeURIComponent(sedeId)}`, {
@@ -407,6 +424,12 @@ export async function listarMisReservas(): Promise<ReservaUsuario[]> {
   if (!sesion) {
     throw new Error('No hay sesión activa');
   }
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return [
+      { id: 'r1', codigoQr: 'QR123', sedeId: 'sede-1', nombreSede: 'Parqueadero Central', direccionSede: 'Cra 43 #10-12', modalidad: 'GARANTIZADA', estado: 'FINALIZADA', fechaEntrada: new Date().toISOString(), fechaSalida: new Date().toISOString() },
+      { id: 'r2', codigoQr: 'QR124', sedeId: 'sede-2', nombreSede: 'Sede Norte 500m', direccionSede: 'Cra 44 #15-20', modalidad: 'EXPRES', estado: 'FINALIZADA', fechaEntrada: new Date().toISOString(), fechaSalida: new Date().toISOString() },
+    ];
+  }
 
   const respuesta = await fetch(`${URL_BASE}/api/reservas/mis-reservas`, {
     method: 'GET',
@@ -428,6 +451,18 @@ export async function obtenerReservaActiva(): Promise<ReservaActivaUsuario | nul
   const sesion = obtenerSesion();
   if (!sesion) {
     throw new Error('No hay sesión activa');
+  }
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return {
+      id: 'active-1',
+      codigoQr: 'QR-ACTIVE-001',
+      sedeId: 'sede-1',
+      nombreSede: 'Parqueadero Central',
+      direccionSede: 'Cra 43 #10-12',
+      modalidad: 'GARANTIZADA',
+      estado: 'ACTIVA',
+      fechaEntrada: new Date().toISOString(),
+    };
   }
 
   const respuesta = await fetch(`${URL_BASE}/api/reservas/activa`, {

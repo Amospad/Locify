@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { login, guardarSesion, ErrorDeLogin } from '@/lib/api';
 
 /**
  * Pantalla de inicio de sesión con Supabase Auth.
@@ -13,7 +14,7 @@ import { createClient } from '@/lib/supabase/client';
  */
 export default function PaginaIniciarSesion() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('demo@locify.com');
   const [contrasena, setContrasena] = useState('');
   const [mensajeError, setMensajeError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -26,17 +27,85 @@ export default function PaginaIniciarSesion() {
     setEnviando(true);
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password: contrasena,
-      });
-
-      if (error) {
-        throw error;
+      if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+        const emailNorm = (email.trim() || 'demo@locify.com').toLowerCase();
+        const rolInferido = emailNorm.includes('admin') ? 'ADMIN' :
+                            emailNorm.includes('operador') || emailNorm.includes('parqueadero') ? 'OPERADOR' :
+                            'CONDUCTOR';
+        const sesionDemo = {
+          token: 'demo-token-123',
+          usuario: {
+            id: 'demo-user-123',
+            email: emailNorm,
+            rol: rolInferido as 'CONDUCTOR' | 'OPERADOR' | 'ADMIN'
+          }
+        };
+        guardarSesion(sesionDemo);
+        const destino = rolInferido === 'OPERADOR' ? '/operador/dashboard' :
+                        rolInferido === 'ADMIN' ? '/admin/kyb' :
+                        '/dashboard';
+        window.location.href = destino;
+        return;
       }
 
-      router.replace('/dashboard');
+      // Intentar primero con la API principal del backend (admin-api)
+      try {
+        const sesionApi = await login(email.trim(), contrasena);
+        guardarSesion(sesionApi);
+        const destino = sesionApi.usuario.rol === 'OPERADOR' ? '/operador/dashboard' :
+                        sesionApi.usuario.rol === 'ADMIN' ? '/admin/kyb' :
+                        '/dashboard';
+        window.location.href = destino;
+        return;
+      } catch (errApi: any) {
+        // Si la API responde credenciales inválidas u otro error de la API, lanzarlo
+        if (errApi instanceof ErrorDeLogin && errApi.codigo !== 0) {
+          throw errApi;
+        }
+
+        // Si el backend no está disponible (codigo === 0) o no usa login HTTP, fallback a Supabase Auth
+        const supabase = createClient();
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: contrasena,
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        // Obtener usuario autenticado
+        const { data: { user } } = await supabase.auth.getUser();
+
+        // Consultar rol desde tabla profiles
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('rol')
+          .eq('id', user?.id)
+          .single();
+
+        // Determinar rol (DB -> metadata -> default CONDUCTOR)
+        const rolDb = (profile?.rol || user?.user_metadata?.rol || user?.app_metadata?.rol || '').toUpperCase();
+        const rol: 'CONDUCTOR' | 'OPERADOR' | 'ADMIN' =
+          rolDb === 'OPERADOR' || rolDb === 'ADMIN' ? rolDb : 'CONDUCTOR';
+
+        const sesionSupabase = {
+          token: data.session?.access_token ?? 'sb-token',
+          usuario: {
+            id: user?.id ?? 'sb-user',
+            email: user?.email ?? email.trim(),
+            rol,
+          },
+        };
+
+        guardarSesion(sesionSupabase);
+
+        const destino = rol === 'OPERADOR' ? '/operador/dashboard' :
+                        rol === 'ADMIN' ? '/admin/kyb' :
+                        '/dashboard';
+        window.location.href = destino;
+        return;
+      }
     } catch (error: any) {
       setMensajeError(
         error?.message ?? 'Error inesperado. Inténtalo de nuevo.',

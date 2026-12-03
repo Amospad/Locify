@@ -92,6 +92,15 @@ const config: Config = {
   },
 
   themeConfig: {
+    mermaid: {
+      options: {
+        theme: 'base',
+        themeVariables: {
+          fontSize: '14px',
+          fontFamily: 'arial',
+        },
+      },
+    },
     image: 'img/social-card.png',
     navbar: {
       // El lockup ya incluye el wordmark LOCIFY (Poppins delineada): sin título de texto

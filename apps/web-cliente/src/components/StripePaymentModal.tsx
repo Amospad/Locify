@@ -64,6 +64,9 @@ function CheckoutForm({ clientSecret, onSuccess, onCancel }: Omit<StripePaymentM
 }
 
 export default function StripePaymentModal({ reservaId, clientSecret, onSuccess, onCancel }: StripePaymentModalProps) {
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return null;
+  }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="w-full max-w-md rounded-3xl border border-white/20 bg-white/10 backdrop-blur-2xl p-6 shadow-2xl">

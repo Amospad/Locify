@@ -17,11 +17,16 @@ export default function PaginaBuscar() {
   useEffect(() => {
     async function cargar() {
       try {
-        const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-        const res = await fetch(`${base}/api/sedes`);
-        if (!res.ok) throw new Error(`Error ${res.status}`);
-        const datos = (await res.json()) as Sede[];
-        setSedes(datos);
+        if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+          const { mockSedes } = await import('@/lib/mockSeed');
+          setSedes(mockSedes as any);
+        } else {
+          const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+          const res = await fetch(`${base}/api/sedes`);
+          if (!res.ok) throw new Error(`Error ${res.status}`);
+          const datos = (await res.json()) as Sede[];
+          setSedes(datos);
+        }
       } catch (e) {
         console.error('[Buscar] Error cargando sedes', e);
       } finally {

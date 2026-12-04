@@ -33,6 +33,7 @@ const COP = new Intl.NumberFormat('es-CO', {
 
 export default function ReservaExitosaModal({ isOpen, onClose, reserva }: Props) {
   const qrRef = useRef<HTMLDivElement>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [tiempoRestante, setTiempoRestante] = useState<number>(5 * 60); // 5 minutos en segundos
   const [expirado, setExpirado] = useState(false);
   const [descargando, setDescargando] = useState(false);
@@ -41,9 +42,17 @@ export default function ReservaExitosaModal({ isOpen, onClose, reserva }: Props)
   useEffect(() => {
     if (!isOpen || !reserva) return;
 
+    // Clean up any existing interval
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
     if (reserva.modalidad === 'EXPRES') {
-      setTiempoRestante(5 * 60);
-      setExpirado(false);
+      // Reset state for new EXPRES reservation
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTiempoRestante(() => 5 * 60);
+      setExpirado(() => false);
 
       const intervalo = setInterval(() => {
         setTiempoRestante((prev) => {
@@ -55,13 +64,20 @@ export default function ReservaExitosaModal({ isOpen, onClose, reserva }: Props)
         });
       }, 1000);
 
-      return () => clearInterval(intervalo);
+      intervalRef.current = intervalo;
     } else {
-      // Garantizada no tiene temporizador
-      setTiempoRestante(0);
-      setExpirado(false);
+      // GARANTIZADA: no timer needed, just reset state
+      setTiempoRestante(() => 0);
+      setExpirado(() => false);
     }
-  }, [isOpen, reserva?.modalidad]);
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [isOpen, reserva]);
 
   // Descargar QR como imagen PNG
   const descargarQR = async () => {

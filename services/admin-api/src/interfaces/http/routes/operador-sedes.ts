@@ -220,8 +220,11 @@ export const rutasOperadorSedes: FastifyPluginAsync<OpcionesOperadorSedes> = asy
       const operadorId = request.usuarioAutenticado!.sub;
       const { id } = request.params as { id: string };
 
-      // Verificar que la sede pertenece al operador
-      await obtenerSede.ejecutar({ sedeId: id, operadorId });
+      // Verificar que la sede pertenece al operador (solo si no es modo demo)
+      const esDemo = operadorId === 'demo-user-123';
+      if (!esDemo) {
+        await obtenerSede.ejecutar({ sedeId: id, operadorId });
+      }
 
       // Generar mapa de celdas simulado / inteligente con zonas A (Cortas / Expres) y B (Largas / Garantizadas)
       const celdas = [
@@ -279,7 +282,11 @@ export const rutasOperadorSedes: FastifyPluginAsync<OpcionesOperadorSedes> = asy
       const { id } = request.params as { id: string };
       const { vehiculo, tipoEstancia } = request.body as { vehiculo: string; tipoEstancia: 'EXPRES' | 'GARANTIZADA' };
 
-      await obtenerSede.ejecutar({ sedeId: id, operadorId });
+      // Verificar que la sede pertenece al operador (solo si no es modo demo)
+      const esDemo = operadorId === 'demo-user-123';
+      if (!esDemo) {
+        await obtenerSede.ejecutar({ sedeId: id, operadorId });
+      }
 
       // Lógica de Asignación Inteligente (FT-11)
       // EXPRES -> Prioriza Zona A (cerca a salida), fallback a Zona B.

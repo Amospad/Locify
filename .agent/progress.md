@@ -123,3 +123,17 @@ Mode: Production (touches auth, JWT, Supabase RLS)
 1. Implementar formulario de creación/edición de sede en el frontend (formulario con validación)
 2. Completar validaciones de usuario en UseCases (RBAC en backend)
 3. Actualizar `feature_list.json` de spec 006 con progreso de las 7 features
+
+---
+
+## Session 2026-12-04
+### Estado Actual
+- **MVP Final Polish & PWA Completion COMPLETADO**
+  - Implementado Service Worker (`sw.js`) con estrategias Cache-First y Network-First.
+  - Implementada página de fallback offline (`offline.html`) y componente de registro (`SWRegister.tsx`).
+  - Overhaul visual de tokens en `globals.css` (colores, espaciado, tipografía, dark mode).
+  - Limpieza de linting en source files y corrección de errores de tipo TypeScript.
+  - Verificación de producción (build ✓, typecheck ✓, lint ✓).
+
+### Próxima Fase: Integración Auth+KYB
+- Continuar con el pipeline de Auth+KYB según el plan original.

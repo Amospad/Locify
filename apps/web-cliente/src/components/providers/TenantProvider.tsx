@@ -11,14 +11,17 @@ type TenantContextType = {
 export const TenantContext = createContext<TenantContextType | undefined>(undefined);
 
 export function TenantProvider({ children }: { children: ReactNode }) {
-  const [tenantId, setTenantIdState] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [tenantId, setTenantIdState] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('tenantId');
+    }
+    return null;
+  });
+  const [loading] = useState(() => false);
 
   useEffect(() => {
     // Inicialización básica del tenant. Se puede extender a subdominio, metadata de usuario o localStorage.
-    const stored = typeof window !== 'undefined' ? localStorage.getItem('tenantId') : null;
-    setTenantIdState(stored);
-    setLoading(false);
+    // State already initialized from localStorage via lazy initializer
   }, []);
 
   const setTenantId = (id: string | null) => {

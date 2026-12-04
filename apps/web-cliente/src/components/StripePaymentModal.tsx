@@ -5,13 +5,12 @@ import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-
 import { stripePromise } from '@/lib/stripe';
 
 interface StripePaymentModalProps {
-  reservaId: string;
   clientSecret: string;
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-function CheckoutForm({ clientSecret, onSuccess, onCancel }: Omit<StripePaymentModalProps, 'reservaId'>) {
+function CheckoutForm({ onSuccess, onCancel }: Omit<StripePaymentModalProps, 'clientSecret'>) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
@@ -63,7 +62,7 @@ function CheckoutForm({ clientSecret, onSuccess, onCancel }: Omit<StripePaymentM
   );
 }
 
-export default function StripePaymentModal({ reservaId, clientSecret, onSuccess, onCancel }: StripePaymentModalProps) {
+export default function StripePaymentModal({ clientSecret, onSuccess, onCancel }: StripePaymentModalProps) {
   if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
     return null;
   }
@@ -73,7 +72,7 @@ export default function StripePaymentModal({ reservaId, clientSecret, onSuccess,
         <h2 className="text-xl font-semibold text-white">Pago garantizado</h2>
         <p className="mt-2 text-sm text-white/80">Completa tu pago para confirmar la reserva.</p>
         <Elements stripe={stripePromise} options={{ clientSecret }}>
-          <CheckoutForm clientSecret={clientSecret} onSuccess={onSuccess} onCancel={onCancel} />
+          <CheckoutForm onSuccess={onSuccess} onCancel={onCancel} />
         </Elements>
       </div>
     </div>

@@ -1,20 +1,20 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { obtenerSesion, listarReservasActivas, checkInReserva, checkOutReserva } from '@/lib/api';
+import { obtenerSesion, listarReservasActivas, checkInReserva, checkOutReserva, type SesionIniciada, type ReservaActiva } from '@/lib/api';
 import { Html5Qrcode } from 'html5-qrcode';
 import GridMapaCeldas from '@/components/operador/GridMapaCeldas';
 
+const NOOP = () => () => {};
+function getSesionClient(): SesionIniciada | null { return obtenerSesion(); }
+function getSesionServer(): SesionIniciada | null { return null; }
+
 export default function OperadorDashboardPage() {
   const router = useRouter();
-  const [sesion, setSesion] = useState<any>(null);
-  const [reservas, setReservas] = useState<any[]>([]);
+  const sesion = useSyncExternalStore(NOOP, getSesionClient, getSesionServer);
+  const [reservas, setReservas] = useState<ReservaActiva[]>([]);
   const escanerRef = useRef<Html5Qrcode | null>(null);
-
-  useEffect(() => {
-    setSesion(obtenerSesion());
-  }, []);
 
   useEffect(() => {
     if (!sesion) router.replace('/iniciar-sesion');
@@ -27,7 +27,10 @@ export default function OperadorDashboardPage() {
     }
   }, [sesion]);
 
-  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    cargarDatos();
+  }, [cargarDatos]);
 
   const iniciarEscaner = async () => {
     const escaner = new Html5Qrcode('qr-reader');

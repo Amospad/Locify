@@ -36,8 +36,8 @@ export default function PaymentForm({ reservaId, onSuccess, onCancel }: PaymentF
         if (!cancelled) {
           setClientSecret(data.clientSecret);
         }
-      } catch (e: any) {
-        if (!cancelled) setError(e.message || 'Error al cargar pago');
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Error al cargar pago');
       } finally {
         if (!cancelled) setLoading(false);
       }

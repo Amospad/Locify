@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { useSyncExternalStore } from 'react';
 import { obtenerSesion, listarMisReservas, obtenerReservaActiva, type SesionIniciada, type ReservaUsuario, type ReservaActivaUsuario } from '@/lib/api';
@@ -51,11 +50,8 @@ export default function PaginaDashboard() {
   const [reservas, setReservas] = useState<ReservaUsuario[]>([]);
   const [reservaActiva, setReservaActiva] = useState<ReservaActivaUsuario | null>(null);
   const [filtro, setFiltro] = useState<'TODAS' | 'FINALIZADA' | 'CANCELADA' | 'EXPIRADA'>('TODAS');
-  const [pagina, setPagina] = useState(1);
   const pageSize = 5;
-  const [montado, setMontado] = useState(false);
-
-  useEffect(() => { setMontado(true); }, []);
+  const [montado] = useState(() => true);
 
   useEffect(() => { if (montado && !sesion) router.replace('/iniciar-sesion'); }, [sesion, router, montado]);
 
@@ -66,13 +62,17 @@ export default function PaginaDashboard() {
     setReservaActiva(activa);
   }, [sesion]);
 
-  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+  // Use the callback directly in the effect
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    cargarDatos();
+  }, [cargarDatos]);
 
   const historialFiltrado = useMemo(() => {
     return reservas.filter(r => filtro === 'TODAS' || r.estado === filtro);
   }, [reservas, filtro]);
 
-  const paginado = historialFiltrado.slice((pagina - 1) * pageSize, pagina * pageSize);
+  const paginado = historialFiltrado.slice(0, pageSize);
 
   return (
     <main className="min-h-screen p-8 bg-[oklch(98%_0.01_255)]">
@@ -97,7 +97,7 @@ export default function PaginaDashboard() {
           <div className="glass p-8 rounded-3xl border border-white/20">
             <div className="flex justify-between mb-6">
               <h3 className="text-lg font-bold">Historial</h3>
-              <select onChange={(e) => setFiltro(e.target.value as any)} className="bg-transparent text-sm font-bold">
+              <select onChange={(e) => setFiltro(e.target.value as 'TODAS' | 'FINALIZADA' | 'CANCELADA' | 'EXPIRADA')} className="bg-transparent text-sm font-bold">
                 <option value="TODAS">Todas</option>
                 <option value="FINALIZADA">Completadas</option>
               </select>

@@ -153,7 +153,7 @@ const authService = new AuthService(
 );
 
 const app = await buildServer(
-  { db, adminService, authService, reservaService, operadorService, servicioTokens, sedeRepository, reservaRepository, sedeService, paymentGateway },
+  { db, adminService, authService, reservaService, operadorService, servicioTokens, sedeRepository, reservaRepository, sedeService, paymentGateway, generadorId },
   {
     logger: true,
     // Sólo true detrás de un reverse proxy propio (nginx, Vercel, ALB). A

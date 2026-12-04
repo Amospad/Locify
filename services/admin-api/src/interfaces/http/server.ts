@@ -106,12 +106,12 @@ export async function buildServer(
 
   await app.register(helmet);
   await app.register(cors, {
-    origin: true,
+    origin: origenesPermitidos(),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH']
   });
   await app.register(rateLimit, {
-    max: 100,
+    max: 5,
     timeWindow: '1 minute',
   });
 

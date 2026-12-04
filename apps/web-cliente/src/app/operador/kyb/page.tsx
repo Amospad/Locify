@@ -1,22 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { obtenerSesion, type SesionIniciada, obtenerEstadoKYB, subirDocumentosKYB, type EstadoKYB } from '@/lib/api';
 
+const NOOP = () => () => {};
+function getSesionClient(): SesionIniciada | null { return obtenerSesion(); }
+function getSesionServer(): SesionIniciada | null { return null; }
+
 export default function PaginaKYB() {
   const router = useRouter();
-  const [sesion, setSesion] = useState<SesionIniciada | null>(null);
+  const sesion = useSyncExternalStore(NOOP, getSesionClient, getSesionServer);
   const [estado, setEstado] = useState<EstadoKYB | null>(null);
   const [urlRut, setUrlRut] = useState('');
   const [urlCamara, setUrlCamara] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
-
-  useEffect(() => {
-    setSesion(obtenerSesion());
-  }, []);
 
   useEffect(() => {
     if (!sesion) { router.replace('/iniciar-sesion'); return; }

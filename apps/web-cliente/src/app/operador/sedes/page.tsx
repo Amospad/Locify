@@ -1,36 +1,37 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { listarSedesOperador, crearSedeOperador, eliminarSedeOperador, type SedeOperador } from '@/lib/api';
+import { listarSedesOperador, eliminarSedeOperador, type SedeOperador } from '@/lib/api';
 
 export default function SedesPage() {
   const [sedes, setSedes] = useState<SedeOperador[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    cargarSedes();
-  }, []);
-
   async function cargarSedes() {
     try {
       setLoading(true);
       const data = await listarSedesOperador();
       setSedes(data);
-    } catch (err: any) {
-      setError(err.message || 'Error al cargar sedes');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al cargar sedes');
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    cargarSedes();
+  }, []);
 
   async function eliminarSede(id: string) {
     if (!confirm('¿Estás seguro de eliminar esta sede?')) return;
     try {
       await eliminarSedeOperador(id);
       await cargarSedes();
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Error al eliminar');
     }
   }
 

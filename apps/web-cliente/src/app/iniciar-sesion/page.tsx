@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { login, guardarSesion, ErrorDeLogin } from '@/lib/api';
 
@@ -13,7 +12,6 @@ import { login, guardarSesion, ErrorDeLogin } from '@/lib/api';
  * No se utiliza localStorage ni /api/auth/login.
  */
 export default function PaginaIniciarSesion() {
-  const router = useRouter();
   const [email, setEmail] = useState('demo@locify.com');
   const [contrasena, setContrasena] = useState('');
   const [mensajeError, setMensajeError] = useState<string | null>(null);
@@ -57,7 +55,7 @@ export default function PaginaIniciarSesion() {
                         '/dashboard';
         window.location.href = destino;
         return;
-      } catch (errApi: any) {
+      } catch (errApi) {
         // Si la API responde credenciales inválidas u otro error de la API, lanzarlo
         if (errApi instanceof ErrorDeLogin && errApi.codigo !== 0) {
           throw errApi;
@@ -106,9 +104,9 @@ export default function PaginaIniciarSesion() {
         window.location.href = destino;
         return;
       }
-    } catch (error: any) {
+    } catch (error) {
       setMensajeError(
-        error?.message ?? 'Error inesperado. Inténtalo de nuevo.',
+        error instanceof Error ? error.message : 'Error inesperado. Inténtalo de nuevo.',
       );
       setEnviando(false);
     }

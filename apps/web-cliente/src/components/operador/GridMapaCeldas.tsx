@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 interface Celda {
   id: string;
@@ -10,6 +12,42 @@ interface Celda {
   tipoEstancia: 'EXPRES' | 'GARANTIZADA';
 }
 
+interface SesionGuardada {
+  token: string;
+  usuario: {
+    id: string;
+    email: string;
+    rol: 'CONDUCTOR' | 'OPERADOR' | 'ADMIN';
+  };
+}
+
+function obtenerHeadersDemo(): Record<string, string> {
+  const sesionCruda = localStorage.getItem('locify.sesion');
+  let token = '';
+  let email = '';
+  
+  if (sesionCruda) {
+    try {
+      const sesion = JSON.parse(sesionCruda) as SesionGuardada;
+      token = sesion.token || '';
+      email = sesion.usuario?.email || '';
+    } catch {
+      // ignore parse errors
+    }
+  }
+  
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+  };
+  
+  // En modo demo, enviar el email para que el backend sepa qué rol simular
+  if (token === 'demo-token-123' && email) {
+    headers['X-Demo-Email'] = email;
+  }
+  
+  return headers;
+}
+
 export default function GridMapaCeldas({ sedeId }: { sedeId: string }) {
   const [celdas, setCeldas] = useState<Celda[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -17,13 +55,11 @@ export default function GridMapaCeldas({ sedeId }: { sedeId: string }) {
   const [tipoEstancia, setTipoEstancia] = useState<'EXPRES' | 'GARANTIZADA'>('EXPRES');
   const [mensaje, setMensaje] = useState<string | null>(null);
 
-  const cargarMapa = async () => {
+  const cargarMapa = useCallback(async () => {
     try {
       setCargando(true);
-      const res = await fetch(`http://localhost:3001/api/operador/sedes/${sedeId}/mapa`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-        },
+      const res = await fetch(`${API_BASE}/api/operador/sedes/${sedeId}/mapa`, {
+        headers: obtenerHeadersDemo(),
       });
       if (res.ok) {
         const data = await res.json();
@@ -56,22 +92,23 @@ export default function GridMapaCeldas({ sedeId }: { sedeId: string }) {
     } finally {
       setCargando(false);
     }
-  };
+  }, [sedeId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     cargarMapa();
-  }, [sedeId]);
+  }, [cargarMapa]);
 
   const asignarInteligente = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!vehiculoInput.trim()) return;
 
     try {
-      const res = await fetch(`http://localhost:3001/api/operador/sedes/${sedeId}/asignar`, {
+      const res = await fetch(`${API_BASE}/api/operador/sedes/${sedeId}/asignar`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+          ...obtenerHeadersDemo(),
         },
         body: JSON.stringify({ vehiculo: vehiculoInput.trim(), tipoEstancia }),
       });
@@ -110,7 +147,7 @@ export default function GridMapaCeldas({ sedeId }: { sedeId: string }) {
           />
           <select
             value={tipoEstancia}
-            onChange={(e) => setTipoEstancia(e.target.value as any)}
+            onChange={(e) => setTipoEstancia(e.target.value as 'EXPRES' | 'GARANTIZADA')}
             className="px-4 py-3 rounded-xl border border-grafito/20 bg-white font-medium focus:outline-none focus:ring-2 focus:ring-azul-acero"
           >
             <option value="EXPRES">Estancia Corta / Expres (Prioriza Zona A)</option>

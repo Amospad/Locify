@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
-import { obtenerSesion, type SesionIniciada } from '@/lib/api';
+import { obtenerSesion } from '@/lib/api';
 
 const SIN_SUSCRIPCION = () => () => {};
 function alCliente() { return obtenerSesion(); }

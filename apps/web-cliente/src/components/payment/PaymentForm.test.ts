@@ -50,8 +50,8 @@ function runTests() {
     testCardDeclinedHandling(content);
     console.log('✓ Todos los tests pasaron');
     process.exit(0);
-  } catch (e: any) {
-    console.error('✗ Test falló:', e.message);
+  } catch (e) {
+    console.error('✗ Test falló:', e instanceof Error ? e.message : String(e));
     process.exit(1);
   }
 }

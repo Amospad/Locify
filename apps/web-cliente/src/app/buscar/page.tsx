@@ -12,14 +12,13 @@ const MapaParqueaderos = dynamic(() => import('@/components/MapaParqueaderos'), 
  */
 export default function PaginaBuscar() {
   const [sedes, setSedes] = useState<Sede[]>([]);
-  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     async function cargar() {
       try {
         if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
           const { mockSedes } = await import('@/lib/mockSeed');
-          setSedes(mockSedes as any);
+          setSedes(mockSedes);
         } else {
           const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
           const res = await fetch(`${base}/api/sedes`);
@@ -29,8 +28,6 @@ export default function PaginaBuscar() {
         }
       } catch (e) {
         console.error('[Buscar] Error cargando sedes', e);
-      } finally {
-        setCargando(false);
       }
     }
     cargar();

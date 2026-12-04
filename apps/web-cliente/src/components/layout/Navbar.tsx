@@ -2,22 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { obtenerSesion, type SesionIniciada } from '@/lib/api';
+import { useSyncExternalStore } from 'react';
+import { obtenerSesion } from '@/lib/api';
+import type { SesionIniciada } from '@/lib/api';
 
-type Rol = SesionIniciada['usuario']['rol'] | null;
+const NOOP = () => () => {};
+function getSesionClient(): SesionIniciada | null { return obtenerSesion(); }
+function getSesionServer(): SesionIniciada | null { return null; }
 
 export default function Navbar() {
-  const [sesion, setSesion] = useState<SesionIniciada | null>(null);
+  const sesion = useSyncExternalStore(NOOP, getSesionClient, getSesionServer);
   const rol = sesion?.usuario.rol ?? null;
   const pathname = usePathname();
-
-  useEffect(() => {
-    setSesion(obtenerSesion());
-    const onStorage = () => setSesion(obtenerSesion());
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
 
   const navItems = {
     CONDUCTOR: [

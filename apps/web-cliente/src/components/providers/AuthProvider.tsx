@@ -13,17 +13,30 @@ type AuthContextType = {
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
   const isSupabaseDummy = typeof window !== 'undefined' && process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('dummy');
+  
+  const [session, setSession] = useState<Session | null>(() => {
+    if (isSupabaseDummy) {
+      return {
+        user: { id: 'demo-operador', email: 'operador1@test.com', app_metadata: {}, user_metadata: {}, aud: '', created_at: '' },
+        access_token: 'demo-token',
+        refresh_token: 'demo-refresh',
+        expires_in: 3600,
+        token_type: 'bearer',
+      } as Session;
+    }
+    return null;
+  });
+  const [user, setUser] = useState<User | null>(() => {
+    if (isSupabaseDummy) {
+      return { id: 'demo-operador', email: 'operador1@test.com', app_metadata: {}, user_metadata: {}, aud: '', created_at: '' };
+    }
+    return null;
+  });
+  const [loading, setLoading] = useState(() => !isSupabaseDummy);
 
   useEffect(() => {
     if (isSupabaseDummy) {
-      // Demo mode: fake authenticated user
-      setSession({ user: { id: 'demo-operador', email: 'operador1@test.com' } } as any);
-      setUser({ id: 'demo-operador', email: 'operador1@test.com' } as any);
-      setLoading(false);
       return;
     }
 

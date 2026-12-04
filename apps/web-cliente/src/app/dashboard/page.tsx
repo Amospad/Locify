@@ -4,18 +4,8 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { useSyncExternalStore } from 'react';
-import { obtenerSesion, listarMisReservas, obtenerReservaActiva, type SesionIniciada, type ReservaUsuario, type ReservaActivaUsuario } from '@/lib/api';
-
-const SIN_SUSCRIPCION = () => () => {};
-let cachedSesion: SesionIniciada | null = null;
-function alCliente(): SesionIniciada | null {
-  const fresh = obtenerSesion();
-  if (!fresh) { cachedSesion = null; return null; }
-  if (cachedSesion && cachedSesion.usuario?.id === fresh.usuario?.id) return cachedSesion;
-  cachedSesion = fresh;
-  return cachedSesion;
-}
-function alServidor(): SesionIniciada | null { return null; }
+import { sesionStore } from '@/lib/sesion-store';
+import { listarMisReservas, obtenerReservaActiva, type ReservaUsuario, type ReservaActivaUsuario } from '@/lib/api';
 
 function BadgeEstado({ estado }: { estado: ReservaUsuario['estado'] }) {
   const estilos: Record<string, string> = {
@@ -46,7 +36,7 @@ function MisVehiculosCard() {
 
 export default function PaginaDashboard() {
   const router = useRouter();
-  const sesion = useSyncExternalStore(SIN_SUSCRIPCION, alCliente, alServidor);
+  const sesion = useSyncExternalStore(sesionStore.subscribe, sesionStore.getSnapshot, () => null);
   const [reservas, setReservas] = useState<ReservaUsuario[]>([]);
   const [reservaActiva, setReservaActiva] = useState<ReservaActivaUsuario | null>(null);
   const [filtro, setFiltro] = useState<'TODAS' | 'FINALIZADA' | 'CANCELADA' | 'EXPIRADA'>('TODAS');
@@ -80,7 +70,7 @@ export default function PaginaDashboard() {
         <section className="space-y-8">
           <header className="flex justify-between items-center">
             <h1 className="text-3xl font-black text-grafito">Dashboard</h1>
-            <button onClick={() => { window.localStorage.removeItem('locify.sesion'); router.replace('/iniciar-sesion'); }} className="text-sm font-bold text-grafito/50">Cerrar Sesión</button>
+            <button onClick={() => { window.localStorage.removeItem('locify:sesion'); router.replace('/iniciar-sesion'); }} className="text-sm font-bold text-grafito/50">Cerrar Sesión</button>
           </header>
 
           {reservaActiva && (

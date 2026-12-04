@@ -27,6 +27,7 @@ const [
   { PostgresSedeRepository },
   { PostgresReservaRepository },
   { PostgresTicketKYBRepository },
+  { PostgresCeldaRepository },
   { Argon2Hasher },
   { CryptoGeneradorId },
   { RelojSistema },
@@ -46,6 +47,7 @@ const [
   import('./infrastructure/persistence/PostgresSedeRepository.js'),
   import('./infrastructure/persistence/PostgresReservaRepository.js'),
   import('./infrastructure/persistence/PostgresTicketKYBRepository.js'),
+  import('./infrastructure/persistence/PostgresCeldaRepository.js'),
   import('./infrastructure/security/Argon2Hasher.js'),
   import('./infrastructure/id/CryptoGeneradorId.js'),
   import('./infrastructure/time/RelojSistema.js'),
@@ -90,6 +92,7 @@ const emailService: EmailService = (() => {
 
 const usuarioRepository = new PostgresUsuarioRepository();
 const sedeRepository = new PostgresSedeRepository();
+const celdaRepository = new PostgresCeldaRepository();
 const reservaRepository = new PostgresReservaRepository();
 const ticketKYBRepository = new PostgresTicketKYBRepository();
 const passwordHasher = new Argon2Hasher();
@@ -153,7 +156,7 @@ const authService = new AuthService(
 );
 
 const app = await buildServer(
-  { db, adminService, authService, reservaService, operadorService, servicioTokens, sedeRepository, reservaRepository, sedeService, paymentGateway, generadorId },
+  { db, adminService, authService, reservaService, operadorService, servicioTokens, sedeRepository, celdaRepository, reservaRepository, sedeService, paymentGateway, generadorId },
   {
     logger: true,
     // Sólo true detrás de un reverse proxy propio (nginx, Vercel, ALB). A

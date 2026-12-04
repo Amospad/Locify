@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { listarSedesOperador, eliminarSedeOperador, type SedeOperador } from '@/lib/api';
 
 export default function SedesPage() {
+  const router = useRouter();
   const [sedes, setSedes] = useState<SedeOperador[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +35,10 @@ export default function SedesPage() {
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Error al eliminar');
     }
+  }
+
+  function irACeldas(sedeId: string) {
+    router.push(`/operador/sedes/${sedeId}/celdas`);
   }
 
   return (
@@ -69,6 +75,12 @@ export default function SedesPage() {
               </div>
             </div>
             <div className="flex gap-2">
+              <button
+                onClick={() => irACeldas(sede.id)}
+                className="px-4 py-2 bg-azul-acero text-white rounded-lg hover:opacity-90 transition font-medium text-sm"
+              >
+                Configurar Celdas
+              </button>
               <button 
                 onClick={() => eliminarSede(sede.id)}
                 className="px-3 py-1 text-xs text-red-600 border border-red-200 rounded-md hover:bg-red-50"

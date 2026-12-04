@@ -5,6 +5,7 @@ import rateLimit from '@fastify/rate-limit';
 import type { ConsultadorDeBaseDeDatos } from '../../application/ports/ConsultadorDeBaseDeDatos.js';
 import type { ServicioDeTokens } from '../../domain/ports/ServicioDeTokens.js';
 import type { SedeRepository } from '../../domain/ports/SedeRepository.js';
+import type { CeldaRepository } from '../../domain/ports/CeldaRepository.js';
 import { rutasSalud } from './routes/health.js';
 import { rutasOperadores, type RegistradorDeOperadores } from './routes/operadores.js';
 import { rutasAuth, type IniciadorDeSesion, type RegistradorDeUsuario } from './routes/auth.js';
@@ -14,6 +15,7 @@ import { rutasOperadorDashboard, type OperadorRutasDeps } from './routes/operado
 import { rutasKYB } from './routes/kyb.js';
 import { rutasPagos } from './routes/payments.js';
 import { rutasOperadorSedes } from './routes/operador-sedes.js';
+import { rutasOperadorCeldas } from './routes/operador-celdas.js';
 import { crearAutenticacion } from './auth.js';
 import { registrarManejadorDeErrores } from './errores.js';
 
@@ -28,6 +30,8 @@ export interface DependenciasHttp {
   servicioTokens: ServicioDeTokens;
   /** Repositorio de sedes para el endpoint público. */
   sedeRepository: SedeRepository;
+  /** Repositorio de celdas para gestión de celdas. */
+  celdaRepository: CeldaRepository;
   /** Repositorio de reservas para pagos. */
   reservaRepository: import('../../domain/ports/ReservaRepository.js').ReservaRepository;
   /** Servicio para operaciones KYB. */
@@ -139,6 +143,12 @@ export async function buildServer(
     autenticar,
   });
   await app.register(rutasOperadorSedes, {
+    sedeRepository: deps.sedeRepository,
+    generadorId: deps.generadorId,
+    autenticar,
+  });
+  await app.register(rutasOperadorCeldas, {
+    celdaRepository: deps.celdaRepository,
     sedeRepository: deps.sedeRepository,
     generadorId: deps.generadorId,
     autenticar,

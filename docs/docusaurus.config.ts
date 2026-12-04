@@ -131,6 +131,11 @@ const config: Config = {
           label: 'Gestión',
         },
         {
+          href: 'https://locify-wheat.vercel.app',
+          label: '🏠 Landing Page',
+          position: 'right',
+        },
+        {
           href: 'https://github.com/Amospad/Locify',
           label: 'GitHub',
           position: 'right',

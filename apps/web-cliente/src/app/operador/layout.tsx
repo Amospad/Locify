@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Navbar from '@/components/layout/Navbar';
 
 export default function OperadorLayout({
@@ -7,7 +8,9 @@ export default function OperadorLayout({
 }) {
   return (
     <div className="operador-shell min-h-screen flex flex-col">
-      <Navbar />
+      <Suspense fallback={<div className="h-16 animate-pulse bg-gray-100" />}>
+        <Navbar />
+      </Suspense>
       <main className="flex-1">{children}</main>
     </div>
   );

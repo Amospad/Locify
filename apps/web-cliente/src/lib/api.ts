@@ -18,6 +18,12 @@ export interface SesionIniciada {
   };
 }
 
+// Re-exportar funciones de sesión desde el store centralizado
+export { guardarSesion, obtenerSesion, cerrarSesion } from './sesion-store';
+
+// Importar para uso interno en este archivo
+import { obtenerSesion as obtenerSesionInterno } from './sesion-store';
+
 /** Error de login con código HTTP para que la UI decida qué mostrar. */
 export class ErrorDeLogin extends Error {
   constructor(
@@ -151,33 +157,6 @@ export async function verificarOtp(
   throw new Error(cuerpo?.error ?? 'Error al verificar el código.');
 }
 
-/*
- * Sesión en el navegador. Por ahora viaja en localStorage (plan del MVP);
- * la migración a cookie httpOnly es la misma que pide docs/formativo
- * §2.2 y queda registrada como pendiente de seguridad.
- */
-const LLAVE_SESION = 'locify.sesion';
-
-export function guardarSesion(sesion: SesionIniciada): void {
-  window.localStorage.setItem(LLAVE_SESION, JSON.stringify(sesion));
-}
-
-export function obtenerSesion(): SesionIniciada | null {
-  const crudo = window.localStorage.getItem(LLAVE_SESION);
-  if (!crudo) return null;
-
-  try {
-    const sesion = JSON.parse(crudo) as SesionIniciada;
-    return sesion.token && sesion.usuario ? sesion : null;
-  } catch {
-    return null;
-  }
-}
-
-export function cerrarSesion(): void {
-  window.localStorage.removeItem(LLAVE_SESION);
-}
-
 export interface Sede {
   id: string;
   nombre: string;
@@ -248,7 +227,7 @@ export async function crearReserva(
     };
   }
 
-  const sesionActual = obtenerSesion();
+  const sesionActual = obtenerSesionInterno();
   let respuesta: Response;
 
   try {
@@ -324,7 +303,7 @@ export interface CheckOutResultado {
 }
 
 export async function listarReservasActivas(sedeId: string): Promise<ReservaActiva[]> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) {
     throw new Error('No hay sesión activa');
   }
@@ -351,7 +330,7 @@ export async function listarReservasActivas(sedeId: string): Promise<ReservaActi
 }
 
 export async function checkInReserva(codigoQr: string): Promise<CheckInResultado> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) {
     throw new Error('No hay sesión activa');
   }
@@ -374,7 +353,7 @@ export async function checkInReserva(codigoQr: string): Promise<CheckInResultado
 }
 
 export async function checkOutReserva(reservaId: string): Promise<CheckOutResultado> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) {
     throw new Error('No hay sesión activa');
   }
@@ -420,7 +399,7 @@ export interface ReservaActivaUsuario {
 }
 
 export async function listarMisReservas(): Promise<ReservaUsuario[]> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) {
     throw new Error('No hay sesión activa');
   }
@@ -448,7 +427,7 @@ export async function listarMisReservas(): Promise<ReservaUsuario[]> {
 }
 
 export async function obtenerReservaActiva(): Promise<ReservaActivaUsuario | null> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) {
     throw new Error('No hay sesión activa');
   }
@@ -488,7 +467,7 @@ export interface EstadoKYB {
 }
 
 export async function obtenerEstadoKYB(operatorId: string): Promise<EstadoKYB> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
 
   const respuesta = await fetch(`${URL_BASE}/api/kyb/status/${encodeURIComponent(operatorId)}`, {
@@ -508,7 +487,7 @@ export async function obtenerEstadoKYB(operatorId: string): Promise<EstadoKYB> {
 }
 
 export async function subirDocumentosKYB(operatorId: string, urlRut: string, urlCamaraComercio: string): Promise<void> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
 
   const respuesta = await fetch(`${URL_BASE}/api/kyb/subir-documentos`, {
@@ -535,7 +514,7 @@ export interface TicketKYB {
 }
 
 export async function listarTicketsKYBPendientes(): Promise<TicketKYB[]> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
 
   const respuesta = await fetch(`${URL_BASE}/api/admin/kyb/pendientes`, {
@@ -555,7 +534,7 @@ export async function listarTicketsKYBPendientes(): Promise<TicketKYB[]> {
 }
 
 export async function cambiarEstadoTicketKYB(id: string, estado: 'APROBADO' | 'RECHAZADO', motivo?: string): Promise<void> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
 
   const respuesta = await fetch(`${URL_BASE}/api/admin/kyb/${encodeURIComponent(id)}/estado`, {
@@ -594,8 +573,44 @@ export interface CrearSedePayload {
 }
 
 export async function listarSedesOperador(): Promise<SedeOperador[]> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
+
+  // Demo mode fallback
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return [
+      {
+        id: 'sede-demo-1',
+        nombre: 'Parqueadero Central',
+        direccion: 'Cra 43 #10-12, Medellín',
+        latitud: 6.2442,
+        longitud: -75.5812,
+        capacidadTotal: 50,
+        precioHora: 6000,
+        estado: 'ACTIVA',
+      },
+      {
+        id: 'sede-demo-2',
+        nombre: 'Sede Norte',
+        direccion: 'Cra 44 #15-20, Medellín',
+        latitud: 6.2601,
+        longitud: -75.5734,
+        capacidadTotal: 30,
+        precioHora: 5000,
+        estado: 'ACTIVA',
+      },
+      {
+        id: 'sede-demo-3',
+        nombre: 'Sede Sur',
+        direccion: 'Av 80 #40-50, Medellín',
+        latitud: 6.2200,
+        longitud: -75.5900,
+        capacidadTotal: 40,
+        precioHora: 5500,
+        estado: 'ACTIVA',
+      },
+    ];
+  }
 
   const respuesta = await fetch(`${URL_BASE}/api/operador/sedes`, {
     method: 'GET',
@@ -614,7 +629,7 @@ export async function listarSedesOperador(): Promise<SedeOperador[]> {
 }
 
 export async function crearSedeOperador(datos: CrearSedePayload): Promise<{ sedeId: string; nombre: string }> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
 
   const respuesta = await fetch(`${URL_BASE}/api/operador/sedes`, {
@@ -638,7 +653,7 @@ export async function actualizarSedeOperador(
   id: string,
   datos: Partial<CrearSedePayload>,
 ): Promise<{ sedeId: string; nombre: string }> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
 
   const respuesta = await fetch(`${URL_BASE}/api/operador/sedes/${encodeURIComponent(id)}`, {
@@ -659,7 +674,7 @@ export async function actualizarSedeOperador(
 }
 
 export async function eliminarSedeOperador(id: string): Promise<{ sedeId: string }> {
-  const sesion = obtenerSesion();
+  const sesion = obtenerSesionInterno();
   if (!sesion) throw new Error('No hay sesión activa');
 
   const respuesta = await fetch(`${URL_BASE}/api/operador/sedes/${encodeURIComponent(id)}`, {
@@ -676,4 +691,212 @@ export async function eliminarSedeOperador(id: string): Promise<{ sedeId: string
   }
 
   return (await respuesta.json()) as { sedeId: string };
+}
+
+// ==================== CELDAS (Editor Visual) ====================
+
+export interface CeldaOperador {
+  id: string;
+  codigo: string;
+  tipoVehiculo: 'AUTO' | 'MOTO' | 'BICICLETA' | 'DISCAPACITADOS';
+  estado: 'LIBRE' | 'OCUPADA' | 'RESERVADA' | 'MANTENIMIENTO';
+  zona: string;
+  nivel: string | null;
+  precioBase: number;
+  sedeId: string;
+}
+
+export interface CeldaDTO {
+  codigo: string;
+  tipoVehiculo: 'AUTO' | 'MOTO' | 'BICICLETA' | 'DISCAPACITADOS';
+  zona: string;
+  nivel?: string;
+  precioBase: number;
+  estado?: 'LIBRE' | 'OCUPADA' | 'RESERVADA' | 'MANTENIMIENTO';
+}
+
+export interface ConfigurarCeldasPayload {
+  celdas: CeldaDTO[];
+}
+
+export interface ConfigurarCeldasResultado {
+  celdas: CeldaOperador[];
+  resumen: {
+    total: number;
+    porTipo: Record<'AUTO' | 'MOTO' | 'BICICLETA' | 'DISCAPACITADOS', number>;
+    porZona: Record<string, number>;
+  };
+}
+
+export async function listarCeldasSede(
+  sedeId: string,
+  estado?: string
+): Promise<CeldaOperador[]> {
+  const sesion = obtenerSesionInterno();
+  if (!sesion) throw new Error('No hay sesión activa');
+
+  // Demo mode fallback
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    // Generar celdas de ejemplo para la sede
+    const celdasDemo: CeldaOperador[] = [];
+    const zonas = ['A', 'B', 'C'];
+    const tipos: ('AUTO' | 'MOTO' | 'BICICLETA' | 'DISCAPACITADOS')[] = ['AUTO', 'MOTO', 'BICICLETA', 'DISCAPACITADOS'];
+    const estados: ('LIBRE' | 'OCUPADA' | 'RESERVADA' | 'MANTENIMIENTO')[] = ['LIBRE', 'OCUPADA', 'RESERVADA', 'MANTENIMIENTO'];
+    
+    let contador = 1;
+    for (const zona of zonas) {
+      for (let i = 0; i < 12; i++) {
+        const tipo = tipos[contador % tipos.length];
+        const estadoCelda = estados[contador % estados.length];
+        celdasDemo.push({
+          id: `celda-${sedeId}-${zona}-${String(i + 1).padStart(2, '0')}`,
+          codigo: `${zona}-${String(i + 1).padStart(2, '0')}`,
+          tipoVehiculo: tipo,
+          estado: estadoCelda,
+          zona,
+          nivel: '1',
+          precioBase: tipo === 'AUTO' ? 6000 : tipo === 'MOTO' ? 3000 : tipo === 'BICICLETA' ? 2000 : 0,
+          sedeId,
+        });
+        contador++;
+      }
+    }
+    return celdasDemo;
+  }
+
+  const params = new URLSearchParams();
+  if (estado) params.set('estado', estado);
+
+  const respuesta = await fetch(
+    `${URL_BASE}/api/operador/sedes/${encodeURIComponent(sedeId)}/celdas?${params.toString()}`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${sesion.token}`,
+      },
+    }
+  );
+
+  if (!respuesta.ok) {
+    const error = await respuesta.json().catch(() => ({ error: 'Error al listar celdas' }));
+    throw new Error(error.error || 'Error al listar celdas');
+  }
+
+  return (await respuesta.json()) as CeldaOperador[];
+}
+
+export async function configurarCeldasSede(
+  sedeId: string,
+  payload: ConfigurarCeldasPayload
+): Promise<ConfigurarCeldasResultado> {
+  const sesion = obtenerSesionInterno();
+  if (!sesion) throw new Error('No hay sesión activa');
+
+  // Demo mode fallback
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    const celdas = payload.celdas.map((c, i) => ({
+      id: `celda-${sedeId}-${c.zona}-${String(i + 1).padStart(2, '0')}`,
+      codigo: c.codigo,
+      tipoVehiculo: c.tipoVehiculo,
+      estado: c.estado ?? 'LIBRE',
+      zona: c.zona,
+      nivel: c.nivel ?? '1',
+      precioBase: c.precioBase,
+      sedeId,
+    }));
+    
+    const porTipo: Record<'AUTO' | 'MOTO' | 'BICICLETA' | 'DISCAPACITADOS', number> = { AUTO: 0, MOTO: 0, BICICLETA: 0, DISCAPACITADOS: 0 };
+    const porZona: Record<string, number> = {};
+    
+    for (const c of celdas) {
+      porTipo[c.tipoVehiculo]++;
+      porZona[c.zona] = (porZona[c.zona] || 0) + 1;
+    }
+    
+    return { celdas, resumen: { total: celdas.length, porTipo, porZona } };
+  }
+
+  const respuesta = await fetch(
+    `${URL_BASE}/api/operador/sedes/${encodeURIComponent(sedeId)}/celdas/configurar`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${sesion.token}`,
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  if (!respuesta.ok) {
+    const error = await respuesta.json().catch(() => ({ error: 'Error al configurar celdas' }));
+    throw new Error(error.error || 'Error al configurar celdas');
+  }
+
+  return (await respuesta.json()) as ConfigurarCeldasResultado;
+}
+
+export async function actualizarCelda(
+  celdaId: string,
+  datos: Partial<CeldaDTO>
+): Promise<CeldaOperador> {
+  const sesion = obtenerSesionInterno();
+  if (!sesion) throw new Error('No hay sesión activa');
+
+  // Demo mode fallback
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    const [, sedeId, zona, num] = celdaId.split('-');
+    return {
+      id: celdaId,
+      codigo: datos.codigo ?? `${zona}-${num}`,
+      tipoVehiculo: datos.tipoVehiculo ?? 'AUTO',
+      estado: datos.estado ?? 'LIBRE',
+      zona: datos.zona ?? zona,
+      nivel: datos.nivel ?? '1',
+      precioBase: datos.precioBase ?? 6000,
+      sedeId,
+    };
+  }
+
+  const respuesta = await fetch(`${URL_BASE}/api/operador/celdas/${encodeURIComponent(celdaId)}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${sesion.token}`,
+    },
+    body: JSON.stringify(datos),
+  });
+
+  if (!respuesta.ok) {
+    const error = await respuesta.json().catch(() => ({ error: 'Error al actualizar celda' }));
+    throw new Error(error.error || 'Error al actualizar celda');
+  }
+
+  return (await respuesta.json()) as CeldaOperador;
+}
+
+export async function eliminarCelda(celdaId: string): Promise<{ celdaId: string }> {
+  const sesion = obtenerSesionInterno();
+  if (!sesion) throw new Error('No hay sesión activa');
+
+  // Demo mode fallback
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return { celdaId };
+  }
+
+  const respuesta = await fetch(`${URL_BASE}/api/operador/celdas/${encodeURIComponent(celdaId)}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${sesion.token}`,
+    },
+  });
+
+  if (!respuesta.ok) {
+    const error = await respuesta.json().catch(() => ({ error: 'Error al eliminar celda' }));
+    throw new Error(error.error || 'Error al eliminar celda');
+  }
+
+  return (await respuesta.json()) as { celdaId: string };
 }

@@ -3,15 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
-import { obtenerSesion } from '@/lib/api';
+import { sesionStore } from '@/lib/sesion-store';
 import type { SesionIniciada } from '@/lib/api';
 
-const NOOP = () => () => {};
-function getSesionClient(): SesionIniciada | null { return obtenerSesion(); }
-function getSesionServer(): SesionIniciada | null { return null; }
-
 export default function Navbar() {
-  const sesion = useSyncExternalStore(NOOP, getSesionClient, getSesionServer);
+  const sesion = useSyncExternalStore(sesionStore.subscribe, sesionStore.getSnapshot, () => null);
   const rol = sesion?.usuario.rol ?? null;
   const pathname = usePathname();
 

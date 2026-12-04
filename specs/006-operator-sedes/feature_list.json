@@ -15,8 +15,8 @@
       "depends_on": [
         "feat-006-1"
       ],
-      "status": "not-started",
-      "evidence": "",
+      "status": "passing",
+      "evidence": "apps/web-cliente/src/components/operador/CellEditor.tsx, apps/web-cliente/src/app/operador/sedes/[id]/celdas/page.tsx, apps/web-cliente/src/app/operador/sedes/[id]/celdas/CeldasClient.tsx, apps/web-cliente/src/app/operador/sedes/page.tsx (Configurar Celdas button), apps/web-cliente/src/lib/api.ts (listarCeldasSede, configurarCeldasSede, actualizarCelda, eliminarCelda)",
       "verification": "pnpm --filter admin-api test:unit"
     },
     {

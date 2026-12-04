@@ -3,14 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
-import { obtenerSesion } from '@/lib/api';
-
-const SIN_SUSCRIPCION = () => () => {};
-function alCliente() { return obtenerSesion(); }
-function alServidor() { return null; }
+import { sesionStore } from '@/lib/sesion-store';
 
 export default function BottomNav() {
-  const sesion = useSyncExternalStore(SIN_SUSCRIPCION, alCliente, alServidor);
+  const sesion = useSyncExternalStore(sesionStore.subscribe, sesionStore.getSnapshot, () => null);
   const rol = sesion?.usuario.rol ?? null;
   const pathname = usePathname();
 

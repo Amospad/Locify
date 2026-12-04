@@ -22,7 +22,7 @@ interface SesionGuardada {
 }
 
 function obtenerHeadersDemo(): Record<string, string> {
-  const sesionCruda = localStorage.getItem('locify.sesion');
+  const sesionCruda = localStorage.getItem('locify:sesion');
   let token = '';
   let email = '';
   

@@ -2,17 +2,14 @@
 
 import { useEffect, useState, useCallback, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { obtenerSesion, listarReservasActivas, checkInReserva, checkOutReserva, type SesionIniciada, type ReservaActiva } from '@/lib/api';
+import { sesionStore } from '@/lib/sesion-store';
+import { listarReservasActivas, checkInReserva, checkOutReserva, type ReservaActiva } from '@/lib/api';
 import { Html5Qrcode } from 'html5-qrcode';
 import GridMapaCeldas from '@/components/operador/GridMapaCeldas';
 
-const NOOP = () => () => {};
-function getSesionClient(): SesionIniciada | null { return obtenerSesion(); }
-function getSesionServer(): SesionIniciada | null { return null; }
-
 export default function OperadorDashboardPage() {
   const router = useRouter();
-  const sesion = useSyncExternalStore(NOOP, getSesionClient, getSesionServer);
+  const sesion = useSyncExternalStore(sesionStore.subscribe, sesionStore.getSnapshot, () => null);
   const [reservas, setReservas] = useState<ReservaActiva[]>([]);
   const escanerRef = useRef<Html5Qrcode | null>(null);
 

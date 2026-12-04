@@ -3,15 +3,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { obtenerSesion, type SesionIniciada, obtenerEstadoKYB, subirDocumentosKYB, type EstadoKYB } from '@/lib/api';
-
-const NOOP = () => () => {};
-function getSesionClient(): SesionIniciada | null { return obtenerSesion(); }
-function getSesionServer(): SesionIniciada | null { return null; }
+import { sesionStore } from '@/lib/sesion-store';
+import { obtenerEstadoKYB, subirDocumentosKYB, type EstadoKYB } from '@/lib/api';
 
 export default function PaginaKYB() {
   const router = useRouter();
-  const sesion = useSyncExternalStore(NOOP, getSesionClient, getSesionServer);
+  const sesion = useSyncExternalStore(sesionStore.subscribe, sesionStore.getSnapshot, () => null);
   const [estado, setEstado] = useState<EstadoKYB | null>(null);
   const [urlRut, setUrlRut] = useState('');
   const [urlCamara, setUrlCamara] = useState('');

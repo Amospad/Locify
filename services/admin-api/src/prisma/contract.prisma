@@ -36,6 +36,20 @@ enum EstadoKYB {
   RECHAZADO
 }
 
+enum TipoVehiculo {
+  AUTO
+  MOTO
+  BICICLETA
+  DISCAPACITADOS
+}
+
+enum EstadoCelda {
+  LIBRE
+  OCUPADA
+  RESERVADA
+  MANTENIMIENTO
+}
+
 model Usuario {
   id              String         @id @onCreate(uuid())
   email           String         @unique
@@ -60,6 +74,7 @@ model Sede {
   operadorId       String         @map("operador_id")
   reservas         Reserva[]
   ticketKYB        TicketKYB?
+  celdas           Celda[]
 
   @@map("sede")
 }
@@ -92,4 +107,23 @@ model Reserva {
   fechaSalida     TimestamptzJsDate? @map("fecha_salida")
 
   @@map("reserva")
+}
+
+model Celda {
+  id            String       @id @onCreate(uuid())
+  codigo        String
+  tipoVehiculo  TipoVehiculo
+  estado        EstadoCelda  @default(LIBRE)
+  zona          String
+  nivel         String?
+  precioBase    Int
+  sedeId        String       @map("sede_id")
+  sede          Sede         @relation(fields: [sedeId], references: [id], onDelete: Cascade)
+  createdAt     TimestamptzJsDate @default(now()) @map("created_at")
+  updatedAt     TimestamptzJsDate @updatedAt @map("updated_at")
+
+  @@unique([sedeId, codigo])
+  @@index([sedeId])
+  @@index([sedeId, estado])
+  @@map("celda")
 }

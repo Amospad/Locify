@@ -2,15 +2,12 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { obtenerSesion, listarTicketsKYBPendientes, cambiarEstadoTicketKYB, type TicketKYB } from '@/lib/api';
-
-const NOOP = () => () => {};
-function getSesionClient() { return obtenerSesion(); }
-function getSesionServer() { return null; }
+import { sesionStore } from '@/lib/sesion-store';
+import { listarTicketsKYBPendientes, cambiarEstadoTicketKYB, type TicketKYB } from '@/lib/api';
 
 export default function PaginaAdminKYB() {
   const router = useRouter();
-  const sesion = useSyncExternalStore(NOOP, getSesionClient, getSesionServer);
+  const sesion = useSyncExternalStore(sesionStore.subscribe, sesionStore.getSnapshot, () => null);
   const [tickets, setTickets] = useState<TicketKYB[]>([]);
   const [cargando, setCargando] = useState(true);
 
